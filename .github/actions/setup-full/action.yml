@@ -17,7 +17,9 @@ runs:
         repository: openai/math
         ref: 3344da59991ed94f9ba711217b29c1d760badfa6
         path: upstream
-        sparse-checkout: lean/OAI
+        sparse-checkout: |
+          lean/OAI
+          lean/patches
         persist-credentials: false
     # DiagonalCalendarGuardedRegisteredPacket needs more memory than a free runner has.
     # Kenta Kitamura's script (Apache 2.0) proves the same theorem in separate files.
@@ -43,3 +45,12 @@ runs:
       shell: bash
       working-directory: full
       run: MATHLIB_NO_CACHE_ON_UPDATE=1 lake exe cache get
+    - name: Apply OpenAI's compatibility patches to the two extra packages
+      if: inputs.mathlib == 'true'
+      shell: bash
+      run: |
+        patches=$PWD/upstream/lean/patches
+        for package in lemmata fixed-point-theorems; do
+          git -C "full/.lake/packages/$package" apply "$patches/$package-lean4341.patch"
+          git -C "full/.lake/packages/$package" diff --stat | tail -n 1
+        done
