@@ -11,7 +11,7 @@ variable {X : Type} [Fintype X] [DecidableEq X] {q k : ℕ} [NeZero q]
 
 /-- The common row count for the threshold argument, written without
 a subtraction in the exponent. -/
-def rows (X : Type) [Fintype X] (q k : ℕ) (t : ℝ) : ℕ :=
+def rows (X : Type) [Fintype X] [DecidableEq X] (q k : ℕ) (t : ℝ) : ℕ :=
   ⌈t * Fintype.card (X → Fin q) / (q : ℝ) ^ k⌉₊
 
 theorem rows_pos {t : ℝ} (ht : 0 < t) : 0 < rows X q k t := by

@@ -70,7 +70,11 @@ theorem average (w : ℕ) (F : Finset (Finset X)) (hn : F.Nonempty)
   have h2 : (2:ℝ) ≤ 2 ^ w := by
     simpa using pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) hpos
   have he : 1 + (2*A) ^ w ≤ (4*A) ^ w := by
-    rw [show 4*A = 2*(2*A) by ring,mul_pow]
+    have h3 : (4*A) ^ w = 2 ^ w * (2*A) ^ w := by
+      rw [← mul_pow]
+      congr 1
+      ring
+    rw [h3]
     linarith [mul_le_mul_of_nonneg_right h2 (by positivity : 0 ≤ (2*A)^w)]
   calc
     _ ≤ F.card * t + (2*A)^w * (F.card * t) := hsum.trans (by gcongr)
