@@ -1,0 +1,207 @@
+# One round of the full build: plan, then up to 12 machines side by side.
+# Compiled modules move between jobs through the repository's Actions cache only.
+name: wave
+on:
+  workflow_call:
+    inputs:
+      wave:
+        type: string
+        required: true
+      previous:
+        type: string
+        default: ""
+      left-before:
+        type: string
+        default: ""
+    outputs:
+      left:
+        value: ${{ jobs.plan.outputs.left }}
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      left: ${{ steps.plan.outputs.left }}
+      slots: ${{ steps.plan.outputs.slots }}
+      key: ${{ steps.plan.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-full
+        with:
+          mathlib: "false"
+      - name: Restore what earlier rounds compiled
+        id: base
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            full/.lake/build
+            full/.lake/packages/lemmata/lean/.lake/build
+            full/.lake/packages/fixed-point-theorems/.lake/build
+            full/plan
+          key: full-3344da5-${{ github.run_id }}-${{ inputs.wave }}-${{ github.run_attempt }}
+          restore-keys: full-3344da5-
+      - uses: actions/cache/restore@v4
+        if: inputs.previous != ''
+        with:
+          path: delta/1.tar.zst
+          key: delta-${{ github.run_id }}-${{ inputs.previous }}-1-${{ github.run_attempt }}
+          restore-keys: delta-${{ github.run_id }}-${{ inputs.previous }}-1-
+      - uses: actions/cache/restore@v4
+        if: inputs.previous != ''
+        with:
+          path: delta/2.tar.zst
+          key: delta-${{ github.run_id }}-${{ inputs.previous }}-2-${{ github.run_attempt }}
+          restore-keys: delta-${{ github.run_id }}-${{ inputs.previous }}-2-
+      - uses: actions/cache/restore@v4
+        if: inputs.previous != ''
+        with:
+          path: delta/3.tar.zst
+          key: delta-${{ github.run_id }}-${{ inputs.previous }}-3-${{ github.run_attempt }}
+          restore-keys: delta-${{ github.run_id }}-${{ inputs.previous }}-3-
+      - uses: actions/cache/restore@v4
+        if: inputs.previous != ''
+        with:
+          path: delta/4.tar.zst
+          key: delta-${{ github.run_id }}-${{ inputs.previous }}-4-${{ github.run_attempt }}
+          restore-keys: delta-${{ github.run_id }}-${{ inputs.previous }}-4-
+      - uses: actions/cache/restore@v4
+        if: inputs.previous != ''
+        with:
+          path: delta/5.tar.zst
+          key: delta-${{ github.run_id }}-${{ inputs.previous }}-5-${{ github.run_attempt }}
+          restore-keys: delta-${{ github.run_id }}-${{ inputs.previous }}-5-
+      - uses: actions/cache/restore@v4
+        if: inputs.previous != ''
+        with:
+          path: delta/6.tar.zst
+          key: delta-${{ github.run_id }}-${{ inputs.previous }}-6-${{ github.run_attempt }}
+          restore-keys: delta-${{ github.run_id }}-${{ inputs.previous }}-6-
+      - uses: actions/cache/restore@v4
+        if: inputs.previous != ''
+        with:
+          path: delta/7.tar.zst
+          key: delta-${{ github.run_id }}-${{ inputs.previous }}-7-${{ github.run_attempt }}
+          restore-keys: delta-${{ github.run_id }}-${{ inputs.previous }}-7-
+      - uses: actions/cache/restore@v4
+        if: inputs.previous != ''
+        with:
+          path: delta/8.tar.zst
+          key: delta-${{ github.run_id }}-${{ inputs.previous }}-8-${{ github.run_attempt }}
+          restore-keys: delta-${{ github.run_id }}-${{ inputs.previous }}-8-
+      - uses: actions/cache/restore@v4
+        if: inputs.previous != ''
+        with:
+          path: delta/9.tar.zst
+          key: delta-${{ github.run_id }}-${{ inputs.previous }}-9-${{ github.run_attempt }}
+          restore-keys: delta-${{ github.run_id }}-${{ inputs.previous }}-9-
+      - uses: actions/cache/restore@v4
+        if: inputs.previous != ''
+        with:
+          path: delta/10.tar.zst
+          key: delta-${{ github.run_id }}-${{ inputs.previous }}-10-${{ github.run_attempt }}
+          restore-keys: delta-${{ github.run_id }}-${{ inputs.previous }}-10-
+      - uses: actions/cache/restore@v4
+        if: inputs.previous != ''
+        with:
+          path: delta/11.tar.zst
+          key: delta-${{ github.run_id }}-${{ inputs.previous }}-11-${{ github.run_attempt }}
+          restore-keys: delta-${{ github.run_id }}-${{ inputs.previous }}-11-
+      - uses: actions/cache/restore@v4
+        if: inputs.previous != ''
+        with:
+          path: delta/12.tar.zst
+          key: delta-${{ github.run_id }}-${{ inputs.previous }}-12-${{ github.run_attempt }}
+          restore-keys: delta-${{ github.run_id }}-${{ inputs.previous }}-12-
+      - name: Merge the last round and plan this one
+        id: plan
+        env:
+          OLD: ${{ steps.base.outputs.cache-matched-key }}
+          NEW: full-3344da5-${{ github.run_id }}-${{ inputs.wave }}-${{ github.run_attempt }}
+          BEFORE: ${{ inputs.left-before }}
+        run: |
+          shopt -s nullglob
+          merged=0
+          for f in delta/*.tar.zst; do
+            ls -l "$f"
+            tar --zstd -xf "$f" -C full
+            rm "$f"
+            merged=1
+          done
+          slots=$(python3 full/plan.py upstream/lean full/.lake/build/lib/lean full/plan 12 90)
+          left=$(cat full/plan/left)
+          echo "$left modules left, slots $slots" | tee -a "$GITHUB_STEP_SUMMARY"
+          du -sh full/.lake/build || true
+          df -h /
+          if [[ -n "$BEFORE" && "$left" -ge "$BEFORE" ]]; then
+            echo "::error::The last round compiled nothing new"
+            exit 1
+          fi
+          echo "left=$left" >> "$GITHUB_OUTPUT"
+          echo "slots=$slots" >> "$GITHUB_OUTPUT"
+          echo "key=$NEW" >> "$GITHUB_OUTPUT"
+          if [[ "$left" != 0 || "$merged" == 1 ]]; then echo "save=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Save the merged modules and the plan
+        if: steps.plan.outputs.save == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            full/.lake/build
+            full/.lake/packages/lemmata/lean/.lake/build
+            full/.lake/packages/fixed-point-theorems/.lake/build
+            full/plan
+          key: ${{ steps.plan.outputs.key }}
+
+  shard:
+    needs: plan
+    if: needs.plan.outputs.left != '0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: ${{ fromJSON(needs.plan.outputs.slots) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-full
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            full/.lake/build
+            full/.lake/packages/lemmata/lean/.lake/build
+            full/.lake/packages/fixed-point-theorems/.lake/build
+            full/plan
+          key: ${{ needs.plan.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Compile
+        working-directory: full
+        env:
+          SLOT: ${{ matrix.slot }}
+        run: |
+          touch "$RUNNER_TEMP/start"
+          bash build.sh "plan/$SLOT.txt" 170
+      - name: Pack the new modules
+        working-directory: full
+        env:
+          SLOT: ${{ matrix.slot }}
+        run: |
+          mkdir -p ../delta
+          for d in .lake/build .lake/packages/lemmata/lean/.lake/build .lake/packages/fixed-point-theorems/.lake/build; do
+            if [[ -d "$d" ]]; then find "$d" -type f -newer "$RUNNER_TEMP/start" -print0; fi
+          done > "$RUNNER_TEMP/files"
+          test -s "$RUNNER_TEMP/files"
+          tar --zstd --null -cf "../delta/$SLOT.tar.zst" -T "$RUNNER_TEMP/files"
+          ls -l ../delta
+      - uses: actions/cache/save@v4
+        with:
+          path: delta/${{ matrix.slot }}.tar.zst
+          key: delta-${{ github.run_id }}-${{ inputs.wave }}-${{ matrix.slot }}-${{ github.run_attempt }}

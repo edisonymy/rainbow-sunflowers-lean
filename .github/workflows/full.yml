@@ -1,0 +1,141 @@
+# Compiles OpenAI's whole proof of the planar price theorem, about 7,200 files, and joins
+# it to the reduction. Started by hand. Takes many hours, and a new run continues an old one.
+name: full proof
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: full
+jobs:
+  wave-1:
+    uses: ./.github/workflows/wave.yml
+    with:
+      wave: "1"
+  wave-2:
+    needs: wave-1
+    if: ${{ !cancelled() && needs.wave-1.outputs.left != '' && needs.wave-1.outputs.left != '0' }}
+    uses: ./.github/workflows/wave.yml
+    with:
+      wave: "2"
+      previous: "1"
+      left-before: ${{ needs.wave-1.outputs.left }}
+  wave-3:
+    needs: wave-2
+    if: ${{ !cancelled() && needs.wave-2.outputs.left != '' && needs.wave-2.outputs.left != '0' }}
+    uses: ./.github/workflows/wave.yml
+    with:
+      wave: "3"
+      previous: "2"
+      left-before: ${{ needs.wave-2.outputs.left }}
+  wave-4:
+    needs: wave-3
+    if: ${{ !cancelled() && needs.wave-3.outputs.left != '' && needs.wave-3.outputs.left != '0' }}
+    uses: ./.github/workflows/wave.yml
+    with:
+      wave: "4"
+      previous: "3"
+      left-before: ${{ needs.wave-3.outputs.left }}
+  wave-5:
+    needs: wave-4
+    if: ${{ !cancelled() && needs.wave-4.outputs.left != '' && needs.wave-4.outputs.left != '0' }}
+    uses: ./.github/workflows/wave.yml
+    with:
+      wave: "5"
+      previous: "4"
+      left-before: ${{ needs.wave-4.outputs.left }}
+  wave-6:
+    needs: wave-5
+    if: ${{ !cancelled() && needs.wave-5.outputs.left != '' && needs.wave-5.outputs.left != '0' }}
+    uses: ./.github/workflows/wave.yml
+    with:
+      wave: "6"
+      previous: "5"
+      left-before: ${{ needs.wave-5.outputs.left }}
+  wave-7:
+    needs: wave-6
+    if: ${{ !cancelled() && needs.wave-6.outputs.left != '' && needs.wave-6.outputs.left != '0' }}
+    uses: ./.github/workflows/wave.yml
+    with:
+      wave: "7"
+      previous: "6"
+      left-before: ${{ needs.wave-6.outputs.left }}
+  wave-8:
+    needs: wave-7
+    if: ${{ !cancelled() && needs.wave-7.outputs.left != '' && needs.wave-7.outputs.left != '0' }}
+    uses: ./.github/workflows/wave.yml
+    with:
+      wave: "8"
+      previous: "7"
+      left-before: ${{ needs.wave-7.outputs.left }}
+  wave-9:
+    needs: wave-8
+    if: ${{ !cancelled() && needs.wave-8.outputs.left != '' && needs.wave-8.outputs.left != '0' }}
+    uses: ./.github/workflows/wave.yml
+    with:
+      wave: "9"
+      previous: "8"
+      left-before: ${{ needs.wave-8.outputs.left }}
+  wave-10:
+    needs: wave-9
+    if: ${{ !cancelled() && needs.wave-9.outputs.left != '' && needs.wave-9.outputs.left != '0' }}
+    uses: ./.github/workflows/wave.yml
+    with:
+      wave: "10"
+      previous: "9"
+      left-before: ${{ needs.wave-9.outputs.left }}
+  wave-11:
+    needs: wave-10
+    if: ${{ !cancelled() && needs.wave-10.outputs.left != '' && needs.wave-10.outputs.left != '0' }}
+    uses: ./.github/workflows/wave.yml
+    with:
+      wave: "11"
+      previous: "10"
+      left-before: ${{ needs.wave-10.outputs.left }}
+  wave-12:
+    needs: wave-11
+    if: ${{ !cancelled() && needs.wave-11.outputs.left != '' && needs.wave-11.outputs.left != '0' }}
+    uses: ./.github/workflows/wave.yml
+    with:
+      wave: "12"
+      previous: "11"
+      left-before: ${{ needs.wave-11.outputs.left }}
+  wave-13:
+    needs: wave-12
+    if: ${{ !cancelled() && needs.wave-12.outputs.left != '' && needs.wave-12.outputs.left != '0' }}
+    uses: ./.github/workflows/wave.yml
+    with:
+      wave: "13"
+      previous: "12"
+      left-before: ${{ needs.wave-12.outputs.left }}
+  wave-14:
+    needs: wave-13
+    if: ${{ !cancelled() && needs.wave-13.outputs.left != '' && needs.wave-13.outputs.left != '0' }}
+    uses: ./.github/workflows/wave.yml
+    with:
+      wave: "14"
+      previous: "13"
+      left-before: ${{ needs.wave-13.outputs.left }}
+  theorem:
+    needs: [wave-1, wave-2, wave-3, wave-4, wave-5, wave-6, wave-7, wave-8, wave-9, wave-10, wave-11, wave-12, wave-13, wave-14]
+    if: ${{ !cancelled() && contains(needs.*.outputs.left, '0') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-full
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            full/.lake/build
+            full/.lake/packages/lemmata/lean/.lake/build
+            full/.lake/packages/fixed-point-theorems/.lake/build
+            full/plan
+          key: full-3344da5-${{ github.run_id }}-
+          restore-keys: full-3344da5-
+      - name: Check the three theorems with nothing assumed
+        shell: bash
+        working-directory: full
+        run: LEAN_NUM_THREADS=2 lake build +Unconditional

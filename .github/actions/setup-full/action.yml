@@ -1,0 +1,45 @@
+name: Set up the full build
+description: Sources of OpenAI's library at the pinned commit, Lean, and optionally Mathlib
+inputs:
+  mathlib:
+    description: Download compiled Mathlib
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Free disk space
+      shell: bash
+      run: |
+        sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+        df -h /
+    - uses: actions/checkout@v4
+      with:
+        repository: openai/math
+        ref: 3344da59991ed94f9ba711217b29c1d760badfa6
+        path: upstream
+        sparse-checkout: lean/OAI
+        persist-credentials: false
+    # DiagonalCalendarGuardedRegisteredPacket needs more memory than a free runner has.
+    # Kenta Kitamura's script (Apache 2.0) proves the same theorem in separate files.
+    - uses: actions/checkout@v4
+      with:
+        repository: KitaKen1/erdos535-equal-pairwise-gcds
+        ref: e98df24dbb6033eaf4ba4e90153ed12931607a04
+        path: packet
+        sparse-checkout: verification/openai_packet
+        persist-credentials: false
+    - name: Split the registered packet
+      shell: bash
+      run: python3 packet/verification/openai_packet/install.py upstream/lean
+    - uses: leanprover/lean-action@v1
+      if: inputs.mathlib == 'true'
+      with:
+        auto-config: "false"
+        use-mathlib-cache: "false"
+        use-github-cache: "false"
+        lake-package-directory: full
+    - name: Fetch compiled Mathlib
+      if: inputs.mathlib == 'true'
+      shell: bash
+      working-directory: full
+      run: MATHLIB_NO_CACHE_ON_UPDATE=1 lake exe cache get
