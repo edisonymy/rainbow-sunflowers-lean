@@ -13,9 +13,15 @@ namespace Rainbow
 
 theorem rainbow (price : PlanarPrice) : RainbowBound := by
   intro q hq
-  obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show q ≠ 0 by omega)
-  obtain ⟨φ,⟨p⟩,hd,tests⟩ := Geo.setup price n
-  change 0 < deficit φ at hd
+  obtain ⟨n,rfl⟩ : ∃ n, q = n + 1 := ⟨q - 1, by omega⟩
+  obtain ⟨φ,⟨p⟩,hd₀,tests⟩ := Geo.setup price n
+  have hd : 0 < deficit φ := by
+    refine hd₀.trans_eq ?_
+    unfold deficit
+    congr 1
+    refine Finset.sum_congr rfl fun g _ => congrArg (maskDiagonalPrice φ 1) ?_
+    ext s
+    simp
   obtain ⟨C,hC⟩ := transversal φ p tests
   obtain ⟨B,δ,hB,hδ,hest⟩ := estimate hd
     (maskDiagonalPrice_nonneg φ zero_le_one {p.a,p.z})
@@ -41,7 +47,7 @@ theorem rainbow (price : PlanarPrice) : RainbowBound := by
   have hH : 0 < (Fintype.card (X → Fin (n+1)) : ℝ) := by exact_mod_cast Fintype.card_pos
   have hbound := hC X k F G t ht hG (Subset.trans hGE hEF)
     (fun A hA => hk A (hGE hA)) (fun A hA => hbad A (hGE hA)) c hc
-  exact he k _ _ _ hN hH (Nat.le_ceil _) hbound
+  exact he k _ _ ((rows X (n+1) k t : ℕ) : ℝ) hN hH (Nat.le_ceil _) hbound
 
 theorem conjecture51 (price : PlanarPrice) : Conjecture51 :=
   alwz51_of_bound (rainbow price)
