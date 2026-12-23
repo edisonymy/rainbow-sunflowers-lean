@@ -156,7 +156,7 @@ theorem device (v : S → ℝ) (a z : S) (l : List S) (haz : a ≠ z)
     change runRow R (fun s => N s (c s) (b s)) = _
     simp_rw [he]
     rw [hM p]
-    simp [test,p,row,hz]
+    simp only [test,p,row,dif_pos hz] <;> rfl
   refine ⟨D, ?_, ?_, ?_⟩
   · change rawLogPrice φ 1 R - rawLogPrice φ 1 Q = _
     rw [hvR, rawLogPrice_maskDiagonal_card φ 1 P hP J]

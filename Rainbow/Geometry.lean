@@ -260,8 +260,9 @@ private theorem pair_triangle {i j : Fin n} (hij : i < j) :
 theorem gap_pair {i j : Fin n} (hij : i < j) :
     0 < sizeW (satPair i j) + sizeW (endsA n) - sizeW (satPair i j ∪ endsA n) := by
   have hs : sizeW (satPair i j) = coord j - coord i := by
+    unfold satPair
     rw [sizeW_eq _ (Finset.insert_nonempty _ _)]
-    simp [satPair, meanWidth_pair, abs_of_neg (sub_neg.mpr (increasing hij)), neg_sub]
+    simp [ meanWidth_pair, abs_of_neg (sub_neg.mpr (increasing hij)), neg_sub]
   have hr : Real.sqrt ((0 - coord j)^2 + ((1:ℝ) - 0)^2) ≤ 1 + coord j / 4 := by
     apply Real.sqrt_le_iff.mpr
     have hp := coord_pos j

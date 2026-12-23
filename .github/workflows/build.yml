@@ -27,13 +27,35 @@ jobs:
           auto-config: "false"
           use-mathlib-cache: "false"
           use-github-cache: "false"
-      - name: Build the reduction
+      - name: Restore the pinned OAI library
+        id: upstream-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/build/lib/lean/OAI
+            .lake/build/ir/OAI
+          key: oai-3344da5-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+      - name: Fetch Mathlib dependencies
         shell: bash
         run: |
           export MATHLIB_NO_CACHE_ON_UPDATE=1
           roots=$(python3 imports.py)
           test -n "$roots"
           lake exe cache get $roots
+      - name: Compile the upstream imports
+        if: steps.upstream-cache.outputs.cache-hit != 'true'
+        run: |
+          lake build $(grep -h '^import OAI\.' Rainbow/*.lean | cut -d' ' -f2 | sort -u | sed 's/^/+/')
+      - uses: actions/cache/save@v4
+        if: steps.upstream-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            .lake/build/lib/lean/OAI
+            .lake/build/ir/OAI
+          key: ${{ steps.upstream-cache.outputs.cache-primary-key }}
+      - name: Build the reduction
+        shell: bash
+        run: |
           lake build +Rainbow 2>&1 | awk '
             /^(error:|.*✖ )/ {err=1}
             /^(warning:|info:|trace:|.*✔ |.*⚠ )/ {err=0}
