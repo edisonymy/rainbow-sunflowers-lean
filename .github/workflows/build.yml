@@ -1,0 +1,20 @@
+name: build
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: build
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest   # standard free runner only
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: No Lean project yet
+        if: ${{ hashFiles('lean-toolchain') == '' }}
+        run: echo "skeleton only"
+      - uses: leanprover/lean-action@v1
+        if: ${{ hashFiles('lean-toolchain') != '' }}
