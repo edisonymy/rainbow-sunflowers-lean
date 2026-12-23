@@ -1,7 +1,5 @@
-import Rainbow.Statements
-import Rainbow.Paint
-import OAI.Combinatorics.Sunflower.Copy
-import OAI.Combinatorics.Sunflower.PositiveFilter
-import OAI.Combinatorics.Sunflower.Placement.Sites
+import Rainbow.Projection
+import Rainbow.Geometry
+import Rainbow.Rules
 import OAI.Combinatorics.Sunflower.Transfer
 import OAI.Combinatorics.Sunflower.Alphabet

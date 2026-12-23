@@ -11,7 +11,7 @@ open OAI.Combinatorics.Sunflower OAI.Combinatorics.Sunflower.Comparison
 
 namespace Rainbow.Path
 
-variable {S C X : Type} [Fintype S] [DecidableEq S] [Fintype X]
+variable {S C X : Type} [Fintype S] [Fintype X]
 
 def runRow (R : Raw.{0} S ℂ) (M : ∀ s, R.Leg s → ℂ) : ℂ :=
   ∑ a, R.coeff a * ∏ s, M s (a s)
@@ -38,7 +38,7 @@ theorem edge_sum (P : Finset S) (R : Raw.{0} S ℂ)
         (contract_maskDiagonal (B := fun _ => Unit) P X
           (fun s _ y => M s y (a s)) (fun _ => ()))
 
-variable [Nonempty S] [Nonempty X]
+variable [Nonempty S] [Nonempty X] [dec : DecidableEq S]
 variable (φ : normalizedSpectrum ((· ≤ ·) : TensorClass.{0} S ℂ → _ → Prop))
 
 /-- A potential difference specifies the exact price of each successive edge. -/
@@ -57,6 +57,8 @@ theorem route (v : S → ℝ) (z : S) (l : List S) (ht : Tight φ v z l)
         ∀ (c : S → C) (x : X),
           runRow R (fun s => M s (c s) (fun _ => x)) =
             test (c z) (l.foldl (fun y s => step s (c s) y) x) := by
+  have hdec := Subsingleton.elim dec (Classical.decEq S)
+  subst dec
   induction l with
   | nil =>
     refine ⟨Raw.one S ℂ, fun h => one_ne_zero (congrFun h (fun _ => PUnit.unit)), ?_,
@@ -92,7 +94,12 @@ theorem route (v : S → ℝ) (z : S) (l : List S) (ht : Tight φ v z l)
       · have H (s : S) : ∀ _ : s = a, step a (c a) x = step s (c s) x := by
           rintro rfl
           rfl
-        simp only [N, H, if_true, one_mul, List.foldl_cons]
+        have hn (s : S) : N s (c s) (fun _ => x) (fun _ => step a (c a) x) =
+            M s (c s) (fun _ => step a (c a) x) := by
+          funext r
+          unfold N
+          rw [if_pos (H s), one_mul]
+        simp_rw [hn]
         exact hM c (step a (c a) x)
       · intro y _ hy
         unfold runRow
@@ -159,7 +166,8 @@ theorem device (v : S → ℝ) (a z : S) (l : List S) (haz : a ≠ z)
   · intro c
     funext b
     change D.out (fun _ => c) b = (Raw.maskDiagonal ℂ P J).coeff b
-    rw [eval, Raw.maskDiagonal_coeff_at (K := ℂ) (α := J) P ha b]
+    refine (eval (fun _ => c) b).trans ?_
+    refine Eq.trans ?_ (Raw.maskDiagonal_coeff_at (K := ℂ) (α := J) P ha b).symm
     have hh : (∀ s, ∀ h : s ∈ P, b s h = b a ha) ↔ b z hz = b a ha := by
       refine ⟨fun h => h z hz, fun h s hs => ?_⟩
       rcases Finset.mem_insert.mp hs with rfl | hs'
@@ -169,7 +177,6 @@ theorem device (v : S → ℝ) (a z : S) (l : List S) (haz : a ≠ z)
     simp only [pass, hh]
   · intro c hc
     funext b
-    rw [eval, if_neg (fail c hc _ _)]
-    rfl
+    exact (eval c b).trans (if_neg (fail c hc _ _))
 
 end Rainbow.Path
