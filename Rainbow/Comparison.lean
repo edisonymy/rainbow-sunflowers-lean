@@ -143,8 +143,7 @@ theorem transversal (φ : Geo.Point n) (p : Trail φ (@group n))
       simp
   have hbnd := diagonal_price_bound φ group group_surjective (T.parallel U) pass kill
   rw [Device.cost_parallel,hT,hu,Fintype.card_coe] at hbnd
-  apply hbnd.trans
-  apply add_le_add_left
+  refine hbnd.trans (add_le_add ?_ le_rfl)
   calc
     _ ≤ ∑ z : Fin k × Q, B z.2 := Finset.sum_le_sum fun z _ => hcost z.2
     _ = _ := by rw [Fintype.sum_prod_type]; simp

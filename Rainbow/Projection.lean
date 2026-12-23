@@ -15,8 +15,9 @@ def rows (X : Type) [Fintype X] (q k : ℕ) (t : ℝ) : ℕ :=
   ⌈t * Fintype.card (X → Fin q) / (q : ℝ) ^ k⌉₊
 
 theorem rows_pos {t : ℝ} (ht : 0 < t) : 0 < rows X q k t := by
-  have h : 0 < Fintype.card (X → Fin q) := Fintype.card_pos
-  exact Nat.ceil_pos.mpr (by positivity)
+  have h : (0 : ℝ) < Fintype.card (X → Fin q) := by exact_mod_cast Fintype.card_pos
+  have hq : (0 : ℝ) < q := by exact_mod_cast Nat.pos_of_neZero q
+  exact Nat.ceil_pos.mpr (div_pos (mul_pos ht h) (pow_pos hq k))
 
 theorem choose_rows {t : ℝ} (hk : A.card = k)
     (ht : t ≤ failure (Good (q := q) F A)) :
@@ -41,9 +42,11 @@ theorem choose_rows {t : ℝ} (hk : A.card = k)
       Fintype.card_fin, hk] using Fintype.card_le_of_injective splitColor hinj
   have hrows : rows X q k t ≤ P.card := by
     apply Nat.ceil_le.mpr
-    apply (div_le_iff₀ (by positivity : 0 < (q : ℝ) ^ k)).mpr
+    have hq : (0 : ℝ) < q := by exact_mod_cast Nat.pos_of_neZero q
+    apply (div_le_iff₀ (pow_pos hq k)).mpr
     have h : 0 < (Fintype.card (X → Fin q) : ℝ) := by exact_mod_cast Fintype.card_pos
-    exact ((le_div_iff₀ h).mp ht).trans (by exact_mod_cast hcount)
+    have hc : (D.card : ℝ) ≤ (P.card : ℝ) * (q : ℝ) ^ k := by exact_mod_cast hcount
+    exact le_trans ((le_div_iff₀ h).mp ht) hc
   let e : Fin (rows X q k t) ↪ Fin P.card := Fin.castLEEmb hrows
   let row := fun i => P.equivFin.symm (e i)
   choose c hc he using fun i => mem_image.mp (show (row i).val ∈ D.image proj from (row i).property)
