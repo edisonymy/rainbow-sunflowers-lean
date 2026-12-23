@@ -12,7 +12,7 @@ The Lean code is written by AI (GPT-6.3 Astra in OpenAI's Codex).
 
 The three targets are defined in [Statements](Rainbow/Statements.lean).
 [Path](Rainbow/Path.lean) develops controlled state transmission.
-These are initial drafts. The coloring specialization, placement, comparison,
+[Paint](Rainbow/Paint.lean) specializes it to colorings. These are unverified drafts. The placement, comparison,
 probability estimates and proofs of all three targets remain outstanding.
 
 CI checks out openai/math at `3344da59991ed94f9ba711217b29c1d760badfa6`

@@ -28,8 +28,13 @@ jobs:
           use-mathlib-cache: "false"
           use-github-cache: "false"
       - name: Build the reduction
+        shell: bash
         run: |
           export MATHLIB_NO_CACHE_ON_UPDATE=1
-          lake update
-          lake exe cache get $(python3 imports.py)
-          lake build +Rainbow
+          roots=$(python3 imports.py)
+          test -n "$roots"
+          lake exe cache get $roots
+          lake build +Rainbow 2>&1 | awk '
+            /^(error:|.*✖ )/ {err=1}
+            /^(warning:|info:|trace:|.*✔ |.*⚠ )/ {err=0}
+            {print (err ? "error: " : "") $0}'

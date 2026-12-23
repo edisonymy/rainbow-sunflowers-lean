@@ -64,7 +64,7 @@ theorem route (v : S → ℝ) (z : S) (l : List S) (ht : Tight φ v z l)
     · simp [rawLogPrice, ofRaw_one, φ.property.2.1]
     · intro c x
       change (∑ _ : S → PUnit, (1 : ℂ) *
-        ∏ s, (if _ : s = z then test (c s) x else 1)) = test (c z) x
+        ∏ s, (if h : s = z then test (c s) x else 1)) = test (c z) x
       simp
   | cons a l ih =>
     rw [Tight] at ht
