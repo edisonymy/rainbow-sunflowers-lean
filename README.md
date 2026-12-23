@@ -7,3 +7,15 @@ The aim is a Lean 4 proof that OpenAI's planar price theorem implies Conjectures
 The planar price theorem enters as an explicit hypothesis with the type of `OAI.Combinatorics.Sunflower.exists_planar_point` in [openai/math](https://github.com/openai/math). Code adapted from that library is under the Apache License 2.0.
 
 The Lean code is written by AI (GPT-6.3 Astra in OpenAI's Codex).
+
+## Verification status
+
+The three targets are defined in [Statements](Rainbow/Statements.lean).
+[Path](Rainbow/Path.lean) develops controlled state transmission.
+These are initial drafts. The coloring specialization, placement, comparison,
+probability estimates and proofs of all three targets remain outstanding.
+
+CI checks out openai/math at `3344da59991ed94f9ba711217b29c1d760badfa6`
+under `upstream/`. Lake uses its Lean sources as a library with the same
+Mathlib pin, bypassing unrelated dependencies of the full research repository.
+The build target is `lake build +Rainbow`.

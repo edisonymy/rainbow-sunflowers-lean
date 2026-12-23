@@ -9,12 +9,27 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: ubuntu-latest   # standard free runner only
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: No Lean project yet
-        if: ${{ hashFiles('lean-toolchain') == '' }}
-        run: echo "skeleton only"
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: openai/math
+          ref: 3344da59991ed94f9ba711217b29c1d760badfa6
+          path: upstream
+          sparse-checkout: lean/OAI
+          persist-credentials: false
       - uses: leanprover/lean-action@v1
-        if: ${{ hashFiles('lean-toolchain') != '' }}
+        with:
+          auto-config: "false"
+          use-mathlib-cache: "false"
+          use-github-cache: "false"
+      - name: Build the reduction
+        run: |
+          export MATHLIB_NO_CACHE_ON_UPDATE=1
+          lake update
+          lake exe cache get $(python3 imports.py)
+          lake build +Rainbow
